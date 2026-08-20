@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Graph Database Cloud Benchmarking Suite | Live Performance Dashboard</title>
+  <meta name="description" content="Comprehensive benchmark comparison of CognoDB Cloud, Neo4j AuraDB, Memgraph, FalkorDB, and ArangoDB on the Stanford SNAP GitHub dataset.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Background Glow Accents -->
+  <div class="glow glow-1"></div>
+  <div class="glow glow-2"></div>
+  <div class="glow glow-3"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Graph Database Cloud Benchmarks</h1>
+          <p class="brand-subtitle">Stanford SNAP GitHub Dataset · 37,700 Nodes · 289,003 Relationships</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="status-badge pulse">
+          <span class="status-dot"></span> Live Data Loaded
+        </span>
+        <button id="btn-export-json" class="btn btn-secondary">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          Export Raw JSON
+        </button>
+        <a href="#api-section" class="btn btn-primary" onclick="switchTab('api')">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+          REST API
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="main-container">
+    
+    <!-- Hero Metric Cards -->
+    <section class="metrics-grid">
+      <div class="metric-card card-indigo">
+        <div class="metric-header">
+          <span class="metric-label">Max Ingest Rate</span>
+          <span class="badge badge-accent">FalkorDB</span>
+        </div>
+        <div class="metric-value">24,059 <span class="metric-unit">nodes/s</span></div>
+        <div class="metric-subtext">CognoDB: 8,553 n/s · 9,068 e/s</div>
+      </div>
+
+      <div class="metric-card card-cyan">
+        <div class="metric-header">
+          <span class="metric-label">1-Hop Median Latency</span>
+          <span class="badge badge-accent">p50</span>
+        </div>
+        <div class="metric-value" id="hero-1hop-val">19.0 <span class="metric-unit">ms</span></div>
+        <div class="metric-subtext">Engine speed vs TLS network RTT</div>
+      </div>
+
+      <div class="metric-card card-emerald">
+        <div class="metric-header">
+          <span class="metric-label">Peak Concurrency QPS</span>
+          <span class="badge badge-accent">40 Clients</span>
+        </div>
+        <div class="metric-value">1,026.8 <span class="metric-unit">QPS</span></div>
+        <div class="metric-subtext">CognoDB sustained 113.7 QPS (0 errors)</div>
+      </div>
+
+      <div class="metric-card card-amber">
+        <div class="metric-header">
+          <span class="metric-label">Resource Parity</span>
+          <span class="badge badge-accent">Free / Entry Tier</span>
+        </div>
+        <div class="metric-value">5 <span class="metric-unit">Cloud Engines</span></div>
+        <div class="metric-subtext">CognoDB, Neo4j, Memgraph, Falkor, Arango</div>
+      </div>
+    </section>
+
+    <!-- Controls Bar (Platforms Filter & Latency Percentile) -->
+    <section class="controls-bar">
+      <div class="control-group">
+        <span class="control-title">Compare Platforms:</span>
+        <div class="platform-toggles" id="platform-toggles">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+      <div class="control-group">
+        <span class="control-title">Latency Metric:</span>
+        <div class="btn-group" id="percentile-toggles">
+          <button class="btn-toggle active" data-metric="p50_ms">p50 (Median)</button>
+          <button class="btn-toggle" data-metric="p95_ms">p95 (Tail)</button>
+          <button class="btn-toggle" data-metric="p99_ms">p99 (Outlier)</button>
+          <button class="btn-toggle" data-metric="mean_ms">Mean</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="overview">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        Overview & Findings
+      </button>
+      <button class="tab-btn" data-tab="ingest">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        Ingestion Throughput
+      </button>
+      <button class="tab-btn" data-tab="traversals">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+        Multi-Hop Traversals
+      </button>
+      <button class="tab-btn" data-tab="lookups">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        Point Lookups & Aggregations
+      </button>
+      <button class="tab-btn" data-tab="concurrency">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Concurrency Scaling
+      </button>
+      <button class="tab-btn" data-tab="specs">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect><rect x="2" y="14" width="20" height="8" rx="2" ry="2"></rect><line x1="6" y1="6" x2="6.01" y2="6"></line><line x1="6" y1="18" x2="6.01" y2="18"></line></svg>
+        Specs & Footprint
+      </button>
+      <button class="tab-btn" data-tab="gallery">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        Charts Gallery
+      </button>
+      <button class="tab-btn" data-tab="api">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+        REST API Explorer
+      </button>
+    </nav>
+
+    <!-- Tab Contents -->
+    <div class="tab-content-wrapper">
+
+      <!-- TAB 1: OVERVIEW -->
+      <section id="tab-overview" class="tab-pane active">
+        <div class="dashboard-grid">
+          
+          <div class="card card-wide">
+            <h2 class="card-title">Executive Summary & Benchmark Highlights</h2>
+            <p class="card-desc">Evaluated under strict resource parity on the SNAP GitHub Network dataset (37.7K developers, 289K follows relationships).</p>
+            
+            <div class="table-container">
+              <table class="benchmark-table" id="summary-table">
+                <thead>
+                  <tr>
+                    <th>Platform</th>
+                    <th>Ingestion (Nodes/s)</th>
+                    <th>Ingestion (Edges/s)</th>
+                    <th>Total Load Time</th>
+                    <th>1-Hop Latency (p50)</th>
+                    <th>3-Hop Latency (p50)</th>
+                    <th>Concurrency (40c QPS)</th>
+                    <th>Overall Standing</th>
+                  </tr>
+                </thead>
+                <tbody id="summary-table-body">
+                  <!-- Injected via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-subtitle">Key Findings</h3>
+            <ul class="findings-list">
+              <li>
+                <span class="bullet bullet-emerald"></span>
+                <div>
+                  <strong>Rapid Ingestion:</strong> FalkorDB & Memgraph lead in pure in-memory bulk rates. CognoDB loaded 37.7K nodes in <strong>4.4s</strong> and 289K edges in <strong>31.8s</strong> over TLS Bolt.
+                </div>
+              </li>
+              <li>
+                <span class="bullet bullet-indigo"></span>
+                <div>
+                  <strong>Hop-Depth Resilience:</strong> CognoDB maintained stable latency with virtually no degradation from 1-hop (264.8 ms) to 3-hop (275.5 ms).
+                </div>
+              </li>
+              <li>
+                <span class="bullet bullet-amber"></span>
+                <div>
+                  <strong>Linear Concurrency:</strong> Under 40 parallel clients, CognoDB scaled from 3.6 to <strong>113.7 QPS</strong> with zero connection drops or errors.
+                </div>
+              </li>
+              <li>
+                <span class="bullet bullet-cyan"></span>
+                <div>
+                  <strong>Resource Economy:</strong> CognoDB achieved competitive performance running on burstable 0.5 vCPU and 256 MB RAM (c0 tier).
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3 class="card-subtitle">Target Platforms Under Test</h3>
+            <div class="platforms-summary-list" id="platforms-summary-list">
+              <!-- Injected via JS -->
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB 2: INGESTION THROUGHPUT -->
+      <section id="tab-ingest" class="tab-pane">
+        <div class="dashboard-grid">
+          <div class="card card-wide">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Data Ingestion Throughput (Records / Sec)</h2>
+                <p class="card-desc">Batch ingestion rate for 37,700 Developer nodes and 289,003 Follows relationships.</p>
+              </div>
+              <span class="badge badge-accent">Higher is Better</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-ingest-throughput"></canvas>
+            </div>
+          </div>
+
+          <div class="card card-wide">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Total Ingestion Wall-Clock Time (Seconds)</h2>
+                <p class="card-desc">End-to-end time including node batching, edge creation, and index build.</p>
+              </div>
+              <span class="badge badge-accent">Lower is Better</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-ingest-walltime"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: MULTI-HOP TRAVERSALS -->
+      <section id="tab-traversals" class="tab-pane">
+        <div class="dashboard-grid">
+          <div class="card card-wide">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Multi-Hop Traversal Latency (1-Hop vs 2-Hop vs 3-Hop)</h2>
+                <p class="card-desc">Traversing 100 random root nodes through out-degrees to measure engine expansion cost.</p>
+              </div>
+              <span class="badge badge-accent">Lower is Better</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-traversals"></canvas>
+            </div>
+          </div>
+
+          <div class="card card-wide">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Hop Degradation Profile</h2>
+                <p class="card-desc">Percentage latency increase when scaling from 1-hop to 3-hop depth.</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-hop-degradation"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: POINT LOOKUPS & AGGREGATIONS -->
+      <section id="tab-lookups" class="tab-pane">
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Point Lookups & Property Filtering</h2>
+                <p class="card-desc">Indexed Primary Key (id) Lookup vs Filtered Property Scan.</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-lookups"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Global Aggregations</h2>
+                <p class="card-desc">Group-by category aggregation across all 37,700 developers.</p>
+              </div>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-aggregations"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CONCURRENCY SCALING -->
+      <section id="tab-concurrency" class="tab-pane">
+        <div class="dashboard-grid">
+          <div class="card card-wide">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Concurrency Scaling Throughput (QPS)</h2>
+                <p class="card-desc">Mixed workload (80% read / 20% write) across 1, 10, 20, and 40 concurrent clients.</p>
+              </div>
+              <span class="badge badge-accent">Higher is Better</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-concurrency-qps"></canvas>
+            </div>
+          </div>
+
+          <div class="card card-wide">
+            <div class="chart-header">
+              <div>
+                <h2 class="card-title">Latency Under Concurrent Load (p95 Tail Latency)</h2>
+                <p class="card-desc">Degradation profile as client pool increases from 1 to 40 workers.</p>
+              </div>
+              <span class="badge badge-accent">Lower is Better</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chart-concurrency-latency"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: SPECS & FOOTPRINT -->
+      <section id="tab-specs" class="tab-pane">
+        <div class="card card-wide">
+          <h2 class="card-title">Cloud Target Configurations & Resource Allocations</h2>
+          <p class="card-desc">Fairness parameters and technical specifications of all evaluated cloud instances.</p>
+          <div class="table-container">
+            <table class="benchmark-table">
+              <thead>
+                <tr>
+                  <th>Platform</th>
+                  <th>Tier Evaluated</th>
+                  <th>CPU / RAM / Disk Specs</th>
+                  <th>Query Language</th>
+                  <th>Driver Protocol</th>
+                  <th>Network Transport</th>
+                </tr>
+              </thead>
+              <tbody id="specs-table-body">
+                <!-- Injected via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: GALLERY -->
+      <section id="tab-gallery" class="tab-pane">
+        <div class="gallery-grid">
+          <div class="gallery-card" onclick="openModal('results/charts/ingest_throughput.png', 'Ingestion Throughput')">
+            <img src="results/charts/ingest_throughput.png" alt="Ingestion Throughput Chart" class="gallery-img">
+            <div class="gallery-info">
+              <h3>Ingestion Throughput</h3>
+              <p>Nodes/sec, Edges/sec, and Wall-Clock Load Times</p>
+            </div>
+          </div>
+
+          <div class="gallery-card" onclick="openModal('results/charts/traversal_latency.png', 'Traversal Latency')">
+            <img src="results/charts/traversal_latency.png" alt="Traversal Latency Chart" class="gallery-img">
+            <div class="gallery-info">
+              <h3>Multi-Hop Traversals</h3>
+              <p>1-Hop, 2-Hop, 3-Hop p50 and p95 Comparisons</p>
+            </div>
+          </div>
+
+          <div class="gallery-card" onclick="openModal('results/charts/lookup_aggregation_latency.png', 'Lookups & Aggregations')">
+            <img src="results/charts/lookup_aggregation_latency.png" alt="Lookups and Aggregations Chart" class="gallery-img">
+            <div class="gallery-info">
+              <h3>Lookups & Aggregations</h3>
+              <p>Point Lookups, Attribute Filters, and Group-By</p>
+            </div>
+          </div>
+
+          <div class="gallery-card" onclick="openModal('results/charts/concurrency_scaling.png', 'Concurrency Scaling')">
+            <img src="results/charts/concurrency_scaling.png" alt="Concurrency Scaling Chart" class="gallery-img">
+            <div class="gallery-info">
+              <h3>Concurrency & QPS Scaling</h3>
+              <p>1 to 40 Clients Scaling Curve and Tail Latency</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 8: REST API EXPLORER -->
+      <section id="tab-api" class="tab-pane">
+        <div class="card card-wide">
+          <h2 class="card-title">Vercel Python Serverless API Explorer</h2>
+          <p class="card-desc">Query live endpoints served via <code>api/index.py</code> on Vercel Serverless.</p>
+          
+          <div class="api-explorer">
+            <div class="api-controls">
+              <select id="api-endpoint-select" class="form-select">
+                <option value="/api/results">GET /api/results (Full Benchmark JSON)</option>
+                <option value="/api/platforms">GET /api/platforms (Platform Metadata)</option>
+                <option value="/api/health">GET /api/health (Service Health Check)</option>
+              </select>
+              <button id="btn-fetch-api" class="btn btn-primary">Send Request</button>
+            </div>
+
+            <div class="api-response-wrapper">
+              <div class="api-response-header">
+                <span>Response Payload (<span id="api-status-code">200 OK</span>)</span>
+                <button id="btn-copy-api" class="btn btn-sm">Copy JSON</button>
+              </div>
+              <pre class="api-response-code" id="api-response-code">Loading...</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Image Modal -->
+  <div id="image-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">Chart View</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <img id="modal-img" src="" alt="Expanded Chart">
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-container">
+      <p>Graph Database Cloud Benchmarking Suite · Evaluated on Stanford SNAP musae-github dataset</p>
+      <p>Deployable on Vercel with Python Serverless API & Interactive Frontend</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

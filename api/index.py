@@ -20,8 +20,10 @@ class handler(BaseHTTPRequestHandler):
         # Locate benchmark_results.json relative to this file
         current_dir = os.path.dirname(os.path.abspath(__file__))
         possible_paths = [
+            os.path.join(current_dir, '..', 'public', 'results', 'raw', 'benchmark_results.json'),
             os.path.join(current_dir, '..', 'results', 'raw', 'benchmark_results.json'),
             os.path.join(current_dir, 'results', 'raw', 'benchmark_results.json'),
+            os.path.join(os.getcwd(), 'public', 'results', 'raw', 'benchmark_results.json'),
             os.path.join(os.getcwd(), 'results', 'raw', 'benchmark_results.json'),
         ]
         
